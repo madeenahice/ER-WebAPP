@@ -116,6 +116,30 @@
     .search:focus { border-color: #a7b8ff; box-shadow: 0 0 0 4px rgba(66, 99, 235, .10); }
     .search::placeholder { color: #9aa5b5; }
 
+    .category-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+
+    .category-tab {
+      min-height: 44px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .category-tab[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .category-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .section { padding: 20px 0 18px; }
 
     .section-heading {
@@ -290,7 +314,7 @@
       <section class="hero" aria-labelledby="page-title">
         <div>
           <p class="eyebrow">ER · WORKSPACE</p>
-          <h1 id="page-title">แอปทั้งหมด</h1>
+          <h1 id="page-title">ศูนย์รวมแอปพลิเคชัน</h1>
           <p class="hero-copy">เข้าถึงแอปและแดชบอร์ดที่ใช้บ่อยได้จากที่เดียว</p>
         </div>
         <label class="search-wrap">
@@ -298,11 +322,16 @@
             <circle cx="10.8" cy="10.8" r="6.8"></circle>
             <path d="m16 16 4.2 4.2"></path>
           </svg>
-          <input class="search" id="app-search" type="search" placeholder="ค้นหาแอป..." autocomplete="off" aria-label="ค้นหาแอป">
+          <input class="search" id="app-search" type="search" placeholder="ค้นหารายการ..." autocomplete="off" aria-label="ค้นหารายการในหมวดหมู่ที่เลือก">
         </label>
       </section>
 
-      <section class="section" aria-labelledby="apps-title">
+      <nav class="category-tabs" aria-label="หมวดหมู่">
+        <button class="category-tab" type="button" aria-controls="apps-panel" aria-pressed="true">แอพ</button>
+        <button class="category-tab" type="button" aria-controls="dashboards-panel" aria-pressed="false">Dashboard</button>
+      </nav>
+
+      <section class="section" id="apps-panel" aria-labelledby="apps-title">
         <div class="section-heading">
           <div class="section-title"><span class="section-dot"></span><h2 id="apps-title">แอป</h2></div>
           <span class="count" id="apps-count"></span>
@@ -310,7 +339,7 @@
         <div class="app-grid" id="apps-grid"></div>
       </section>
 
-      <section class="section" aria-labelledby="dashboards-title">
+      <section class="section" id="dashboards-panel" aria-labelledby="dashboards-title" hidden>
         <div class="section-heading">
           <div class="section-title"><span class="section-dot" style="background:#15a884;box-shadow:0 0 0 4px rgba(21,168,132,.1)"></span><h2 id="dashboards-title">Dashboard</h2></div>
           <span class="count" id="dashboards-count"></span>
@@ -318,7 +347,7 @@
         <div class="app-grid" id="dashboards-grid"></div>
       </section>
 
-      <p class="empty-state" id="empty-state">ไม่พบแอปที่ตรงกับคำค้นหา</p>
+      <p class="empty-state" id="empty-state" role="status">ไม่พบรายการที่ตรงกับคำค้นหา</p>
     </main>
 
     <footer>ศูนย์รวมแอปพลิเคชัน · ER</footer>
@@ -358,7 +387,7 @@
           { name: 'ลงชื่อเข้าร่วมกิจกรรม', description: 'ลงทะเบียนเข้าร่วมกิจกรรม', url: 'https://script.google.com/macros/s/AKfycbxQ8MRDZMjn81PO27EvdSGH04LAA42KRRwPQRE9zNvERgSYH2ihh_jxpO9DViiqkRpvxg/exec', icon: 'event', color: '#e27a24', tint: '#fff2e5' },
           { name: 'ครุภัณฑ์', description: 'ข้อมูลและรายการครุภัณฑ์', url: 'https://script.google.com/macros/s/AKfycbzcJVFNcM0a23IToI0_aGoBzBZJFpRg0kBzJYg1Gu31RhUfVZteGFZeSk7EuT7Y-XIC5g/exec', icon: 'asset', color: '#7355d8', tint: '#f0edff' },
           { name: 'CheckTimescan', description: 'ตรวจสอบเวลาและรายการสแกน', url: 'https://madeenahice.github.io/CheckTimescan/', icon: 'clock', color: '#168c91', tint: '#e7f7f7' },
-          { name: 'สรุปประชุม', description: 'บันทึกและสรุปการประชุม', icon: 'minutes', color: '#2677c9', tint: '#eaf3ff' },
+          { name: 'สรุปประชุม', description: 'บันทึกและสรุปการประชุม', url: 'https://script.google.com/macros/s/AKfycbwrmkRMQDQ-URkd-jG9H9Xo_obbslaQPp3PffT7temcvfFdSMnk_nUYbmYBTN8fP3jCKA/exec', icon: 'minutes', color: '#2677c9', tint: '#eaf3ff' },
           { name: 'CSSD', description: 'ระบบงาน CSSD', icon: 'cssd', color: '#d45575', tint: '#fff0f3' }
         ]
       },
@@ -426,24 +455,38 @@
 
     const search = document.getElementById('app-search');
     const emptyState = document.getElementById('empty-state');
-    search.addEventListener('input', () => {
+    const categoryTabs = document.querySelectorAll('.category-tab');
+    let activeTab = categoryTabs[0];
+
+    function updateResults() {
       const query = search.value.trim().toLocaleLowerCase('th');
-      let visible = 0;
+      const activePanel = activeTab.getAttribute('aria-controls');
+      let activeCount = 0;
       appGroups.forEach(group => {
-        const cards = Array.from(group.grid.children);
+        const section = group.grid.closest('.section');
+        const isActive = section.id === activePanel;
         let groupVisible = 0;
-        cards.forEach(card => {
+        Array.from(group.grid.children).forEach(card => {
           const matches = card.dataset.search.includes(query);
           card.hidden = !matches;
-          if (matches) {
-            visible++;
-            groupVisible++;
-          }
+          if (matches) groupVisible++;
         });
-        group.grid.closest('.section').hidden = groupVisible === 0;
+        group.count.textContent = `${groupVisible} รายการ`;
+        section.hidden = !isActive || groupVisible === 0;
+        if (isActive) activeCount = groupVisible;
       });
-      emptyState.style.display = visible === 0 ? 'block' : 'none';
+      emptyState.style.display = activeCount === 0 ? 'block' : 'none';
+    }
+
+    categoryTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeTab.setAttribute('aria-pressed', 'false');
+        activeTab = tab;
+        activeTab.setAttribute('aria-pressed', 'true');
+        updateResults();
+      });
     });
+    search.addEventListener('input', updateResults);
 
     document.getElementById('today').textContent = new Intl.DateTimeFormat('th-TH', {
       weekday: 'long',
